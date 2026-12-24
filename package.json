@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.0"},"description":"Zelvira Store - women's lingerie e-commerce store (Netlify + Render ready)","engines":{"node":">=20"},"main":"server.js","name":"zelvira-store","scripts":{"start":"node server.js"},"version":"1.0.0"}
