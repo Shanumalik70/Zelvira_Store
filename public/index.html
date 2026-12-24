@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelvira Store — Comfort, Confidence, Every Day</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+:root{--plum:#4a1f3d;--rose:#b04a6e;--blush:#f9eef1;--cream:#fffaf7;--ink:#33222c;--muted:#8a7280}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:var(--cream)}
+a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer}
+.announce{background:var(--plum);color:#f7dfe8;text-align:center;padding:9px 12px;font-size:13px;letter-spacing:.08em}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid #f0dde3;position:sticky;top:0;z-index:5}
+.logo{font-size:26px;letter-spacing:.22em;color:var(--plum);font-weight:bold}
+nav button{background:none;border:0;font-size:15px;margin-left:14px;color:var(--ink)}
+.hero{background:linear-gradient(135deg,#5b2749,#93355c 60%,#c96a86);color:#fff;text-align:center;padding:56px 20px}
+.hero h1{font-size:40px;margin:0 0 10px;font-weight:normal;letter-spacing:.06em}
+.hero p{opacity:.9;margin:0 0 22px}
+.btn{background:var(--rose);color:#fff;border:0;padding:13px 26px;border-radius:30px;font-size:16px}
+.btn.light{background:#fff;color:var(--plum)} .btn.ghost{background:#fff;color:var(--plum);border:1px solid #e3c3cf}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px}
+.cats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0 20px}
+.cats button{border:1px solid #e3c3cf;background:#fff;border-radius:24px;padding:9px 18px}
+.cats button.on{background:var(--plum);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #f0dde3;border-radius:16px;overflow:hidden}
+.ph{height:170px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--rose)}
+.card img{width:100%;height:170px;object-fit:cover;display:block}
+.card .b{padding:12px}.price{color:var(--rose);font-weight:bold}.mrp{text-decoration:line-through;color:var(--muted);font-size:13px;margin-left:6px}
+.off{color:green;font-size:13px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #e3c3cf;border-radius:10px;margin:6px 0 12px;font-family:inherit;font-size:15px;background:#fff}
+label{font-size:14px;color:var(--muted)}
+.sizes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sizes button{border:1px solid #e3c3cf;background:#fff;border-radius:10px;padding:9px 13px}
+.sizes button.on{background:var(--plum);color:#fff}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3e3e9}
+footer{background:var(--plum);color:#f3d7e1;padding:34px 18px;text-align:center;margin-top:40px}
+footer a{margin:0 10px;text-decoration:underline}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;text-align:center}
+.perk{background:var(--blush);border-radius:16px;padding:20px}
+.admin{display:flex;min-height:100vh}.side{width:220px;background:var(--plum);color:#fff;padding:18px;display:none}
+.side.open{display:block}.side button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:11px 6px;font-size:15px}
+.main{flex:1;padding:18px;max-width:900px}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{border-bottom:1px solid #f0dde3;padding:10px;text-align:left;font-size:14px}
+.small{font-size:13px;color:var(--muted)} .err{color:#b00020}.ok{color:green}
+@media(max-width:640px){.hero h1{font-size:30px}.logo{font-size:20px}}
+</style></head><body>
+<div id="app">Loading Zelvira Store…</div>
+<script>
+let S=null, cart=JSON.parse(localStorage.getItem('zv_cart')||'[]'), cat='All', selSize={};
+const $=h=>{document.getElementById('app').innerHTML=h};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>'₹'+Number(n).toLocaleString('en-IN');
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(opts.token?{Authorization:'Bearer '+opts.token}:{})},method:opts.method||'GET',body:opts.body?JSON.stringify(opts.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Something went wrong');return d}
+function saveCart(){localStorage.setItem('zv_cart',JSON.stringify(cart))}
+function header(){const s=S.settings;return `<div class="announce">${esc(s.announcement)}</div><header><a class="logo" href="#/">${esc(s.storeName).toUpperCase()}</a><nav>
+<button onclick="location.hash='#/'">Home</button><button onclick="location.hash='#/shop'">Shop</button>
+<button onclick="location.hash='#/account'">Account</button><button onclick="location.hash='#/cart'">Cart (${cart.reduce((a,c)=>a+c.qty,0)})</button></nav></header>`}
+function footer(){const s=S.settings;return `<footer><div class="logo" style="color:#fff">${esc(s.storeName).toUpperCase()}</div>
+<p>Comfort, confidence, every day. Discreet packaging on every order.</p>
+<p><a href="${esc(s.instagramUrl)}" target="_blank">Instagram @zelvira_store</a>
+${s.facebookUrl?`<a href="${esc(s.facebookUrl)}" target="_blank">Facebook</a>`:''}
+${s.whatsappNumber?`<a href="https://wa.me/${esc(s.whatsappNumber)}" target="_blank">WhatsApp</a>`:''}
+${s.supportEmail?`<a href="mailto:${esc(s.supportEmail)}">Email</a>`:''}</p>
+<p><a href="#/support">Exchange / Support</a> · <a href="#/track">Track Order</a></p>
+<p class="small">7-day exchange only, via support ticket. © ${new Date().getFullYear()} ${esc(s.storeName)}</p></footer>`}
+function card(p){const off=Math.round((1-p.price/p.mrp)*100);return `<div class="card" onclick="location.hash='#/product/${p.id}'">
+${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="${esc(p.name)}">`:`<div class="ph" style="background:${esc(p.color||'#f9eef1')}">✿</div>`}
+<div class="b"><div>${esc(p.name)}</div><div class="price">${money(p.price)}<span class="mrp">${money(p.mrp)}</span> <span class="off">${off}% OFF</span></div>
+<div class="small">${esc(p.category)}</div></div></div>`}
+function home(){$(header()+`<section class="hero"><h1>Zelvira Store</h1><p>Bras · Panties · Lingerie Sets · Nightwear</p>
+<button class="btn light" onclick="location.hash='#/shop'">Shop the Collection</button></section>
+<div class="wrap"><h2 style="text-align:center">Shop by Category</h2><div class="cats">
+${['All','Bras','Panties','Lingerie Sets','Nightwear'].map(c=>`<button onclick="cat='${c}';location.hash='#/shop'">${c}</button>`).join('')}</div>
+<div class="grid">${S.products.slice(0,8).map(card).join('')}</div>
+<h2 style="text-align:center;margin-top:36px">Why Shop With Us</h2><div class="perks">
+<div class="perk"><h3>Discreet Packaging</h3><p>Plain, private packaging on every order.</p></div>
+<div class="perk"><h3>Cash on Delivery</h3><p>Pay when your order arrives.</p></div>
+<div class="perk"><h3>7-Day Exchange</h3><p>Easy exchange via support ticket.</p></div>
+<div class="perk"><h3>Free Delivery</h3><p>On orders above ${money(S.settings.freeAbove)}.</p></div></div></div>`+footer())}
+function shop(){const list=cat==='All'?S.products:S.products.filter(p=>p.category===cat);
+$(header()+`<div class="wrap"><h2>Shop</h2><div class="cats">${['All','Bras','Panties','Lingerie Sets','Nightwear'].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';shop()">${c}</button>`).join('')}</div>
+<div class="grid">${list.map(card).join('')||'<p>No products here yet.</p>'}</div></div>`+footer())}
+function product(id){const p=S.products.find(x=>x.id==id);if(!p)return home();selSize[id]=selSize[id]||p.sizes[Math.min(2,p.sizes.length-1)];
+$(header()+`<div class="wrap" style="max-width:760px">
+${p.imageUrl?`<img src="${esc(p.imageUrl)}" style="width:100%;border-radius:16px">`:`<div class="ph" style="background:${esc(p.color||'#f9eef1')};height:300px;border-radius:16px">✿</div>`}
+<h2>${esc(p.name)}</h2><div class="price" style="font-size:22px">${money(p.price)}<span class="mrp">${money(p.mrp)}</span></div>
+<p>${esc(p.description)}</p><p class="small">Discreet packaging · 7-day exchange via support ticket · COD available</p>
+<label>Select size</label><div class="sizes">${p.sizes.map(s=>`<button class="${s===selSize[id]?'on':''}" onclick="selSize[${id}]='${s}';product(${id})">${s}</button>`).join('')}</div>
+<details><summary>Size Guide</summary><p class="small">Bras & sets: band 32–40, cup B–D. Measure under-bust for band; cup by bust difference (B ≈ 5cm, C ≈ 7.5cm, D ≈ 10cm). Panties & nightwear: S (waist 26–28"), M (28–30"), L (30–32"), XL (32–34"), XXL (34–36"). Between sizes? Choose the larger size for comfort.</p></details>
+<br><button class="btn" onclick="addCart(${id})">Add to Cart</button></div>`+footer())}
+function addCart(id){const p=S.products.find(x=>x.id==id);const size=selSize[id]||p.sizes[0];
+const ex=cart.find(c=>c.productId==id&&c.size===size);ex?ex.qty++:cart.push({productId:id,size,qty:1});saveCart();location.hash='#/cart'}
+function totals(promo){const sub=cart.reduce((a,c)=>{const p=S.products.find(x=>x.id==c.productId);return a+(p?p.price*c.qty:0)},0);
+const disc=promo&&promo.toUpperCase()===S.settings.promoCode.toUpperCase()?Math.round(sub*S.settings.promoPercent/100):0;
+const del=sub-disc>=S.settings.freeAbove||sub===0?0:S.settings.deliveryCharge;return{sub,disc,del,total:sub-disc+del}}
+function cartPage(){const t=totals(document.getElementById('promo')?.value);
+$(header()+`<div class="wrap" style="max-width:680px"><h2>Your Cart</h2>
+${cart.length?cart.map((c,i)=>{const p=S.products.find(x=>x.id==c.productId);return p?`<div class="row"><span>${esc(p.name)}<br><span class="small">Size ${esc(c.size)} × ${c.qty}</span></span><span>${money(p.price*c.qty)} <button onclick="cart.splice(${i},1);saveCart();cartPage()">✕</button></span></div>`:''}).join(''):'<p>Your cart is empty.</p>'}
+${cart.length?`<label>Promo code</label><input id="promo" placeholder="SHANU10" oninput="cartPage()" value="${esc(document.getElementById('promo')?.value||'')}">
+<div class="row"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+<div class="row"><span>Discount</span><span>− ${money(t.disc)}</span></div>
+<div class="row"><span>Delivery</span><span>${t.del?money(t.del):'FREE'}</span></div>
+<div class="row"><b>Total</b><b>${money(t.total)}</b></div><br>
+<button class="btn" onclick="checkoutPage()">Proceed to Checkout</button>`:''}</div>`+footer())}
+function checkoutPage(){const promo=document.getElementById('promo')?.value||'';const t=totals(promo);
+$(header()+`<div class="wrap" style="max-width:620px"><h2>Checkout</h2><p class="small">Guest checkout — no account needed. Total ${money(t.total)}</p>
+<form id="co"><label>Full name</label><input name="name" required><label>Phone (WhatsApp)</label><input name="phone" required>
+<label>Email (optional)</label><input name="email" type="email"><label>Address</label><textarea name="address" required></textarea>
+<label>City</label><input name="city" required><label>State</label><input name="state" required><label>Pincode</label><input name="pincode" required>
+<label>Payment</label><select name="pay"><option value="cod">Cash on Delivery</option>
+${S.settings.razorpayConfigured?'<option value="razorpay">Pay Online (Razorpay)</option>':'<option value="razorpay" disabled>Pay Online — opening soon</option>'}</select>
+<p id="msg"></p><button class="btn">Place Order · ${money(t.total)}</button></form></div>`+footer());
+document.getElementById('co').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const msg=document.getElementById('msg');
+try{const d=await api('/api/checkout',{method:'POST',body:{items:cart,promoCode:promo,paymentMethod:f.get('pay'),
+customer:{name:f.get('name'),phone:f.get('phone'),email:f.get('email'),address:f.get('address'),city:f.get('city'),state:f.get('state'),pincode:f.get('pincode')}}});
+if(d.razorpay){const rz=new Razorpay({key:d.razorpay.keyId,amount:d.razorpay.amount,currency:'INR',name:'Zelvira Store',order_id:d.razorpay.orderId,
+handler:async r=>{await api('/api/razorpay/verify',{method:'POST',body:{orderCode:d.order.code,...r}});done(d.order)}});rz.open()}
+else done(d.order)}catch(err){msg.className='err';msg.textContent=err.message}};
+function done(o){cart=[];saveCart();$(header()+`<div class="wrap" style="text-align:center"><h2>Order placed ✓</h2>
+<p>Order code: <b>${esc(o.code)}</b></p><p>Total ${money(o.total)} · ${o.paymentMethod==='cod'?'Pay on delivery':'Paid online'}</p>
+<p class="small">Discreet packaging. Track anytime with your order code.</p>
+<button class="btn" onclick="location.hash='#/track'">Track Order</button></div>`+footer())}}
+function trackPage(){$(header()+`<div class="wrap" style="max-width:520px"><h2>Track Order</h2>
+<label>Order code</label><input id="code" placeholder="ZV12345678"><button class="btn" onclick="doTrack()">Track</button><p id="out"></p></div>`+footer())}
+async function doTrack(){try{const d=await api('/api/track?code='+encodeURIComponent(document.getElementById('code').value.trim()));
+document.getElementById('out').innerHTML=`Status: <b>${esc(d.status)}</b>${d.awb?`<br>Courier: ${esc(d.courier)} · AWB ${esc(d.awb)}`:''}<br>Total ${money(d.total)}`}
+catch(e){document.getElementById('out').textContent=e.message}}
+function supportPage(){$(header()+`<div class="wrap" style="max-width:560px"><h2>Exchange / Support</h2>
+<p class="small">7-day exchange only. Raise a ticket and we will help you.</p><form id="tk">
+<label>Name</label><input name="name" required><label>Phone</label><input name="phone"><label>Email</label><input name="email">
+<label>Order code</label><input name="orderCode"><label>Type</label><select name="type"><option>Exchange / Return</option><option>Order help</option><option>Other</option></select>
+<label>Message</label><textarea name="message" required></textarea><p id="msg"></p><button class="btn">Submit Ticket</button></form></div>`+footer());
+document.getElementById('tk').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+try{await api('/api/tickets',{method:'POST',body:f});document.getElementById('msg').className='ok';document.getElementById('msg').textContent='Ticket submitted. We will contact you soon.'}
+catch(err){document.getElementById('msg').textContent=err.message}}}
+function accountPage(){const tok=localStorage.getItem('zv_token');
+if(tok){$(header()+`<div class="wrap"><h2>My Orders</h2><div id="orders">Loading…</div>
+<br><button class="btn ghost" onclick="localStorage.removeItem('zv_token');accountPage()">Sign Out</button></div>`+footer());
+api('/api/my-orders',{token:tok}).then(d=>{document.getElementById('orders').innerHTML=d.orders.length?d.orders.map(o=>`<div class="row"><span><b>${esc(o.code)}</b> · ${esc(o.status)}</span><span>${money(o.total)}</span></div>`).join(''):'<p>No orders yet.</p>'})
+.catch(()=>{localStorage.removeItem('zv_token');accountPage()});return}
+$(header()+`<div class="wrap" style="max-width:480px"><h2>Sign In</h2><form id="li">
+<label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required>
+<p id="msg"></p><button class="btn">Sign In</button></form><h3>Create Account</h3><form id="rg">
+<label>Name</label><input name="name" required><label>Email</label><input name="email" type="email" required>
+<label>Phone</label><input name="phone"><label>Password</label><input name="password" type="password" required>
+<button class="btn ghost">Create Account</button></form></div>`+footer());
+const go=async(id,path)=>{document.getElementById(id).onsubmit=async e=>{e.preventDefault();
+try{const d=await api(path,{method:'POST',body:Object.fromEntries(new FormData(e.target))});localStorage.setItem('zv_token',d.token);accountPage()}
+catch(err){document.getElementById('msg').textContent=err.message}}};
+go('li','/api/login');go('rg','/api/register')}
+
+// ---------- Admin ----------
+let A=null;
+async function adminPage(){const tok=localStorage.getItem('zv_admin');
+if(!tok){$(`<div class="wrap" style="max-width:420px;margin-top:60px"><h2>Admin Login</h2><form id="al">
+<label>Password</label><input name="password" type="password" required><p id="msg"></p><button class="btn">Login</button></form></div>`);
+document.getElementById('al').onsubmit=async e=>{e.preventDefault();
+try{const d=await api('/api/admin/login',{method:'POST',body:{password:new FormData(e.target).get('password')}});
+localStorage.setItem('zv_admin',d.token);adminPage()}catch(err){document.getElementById('msg').textContent=err.message}};return}
+try{A=await api('/api/admin/data',{token:tok})}catch{localStorage.removeItem('zv_admin');return adminPage()}
+adminView('dashboard')}
+function adminShell(inner){$(`<div class="admin"><aside class="side" id="side"><h3>Zelvira Admin</h3>
+${[['dashboard','Dashboard'],['orders','Orders'],['products','Products'],['tickets','Support Tickets'],['settings','Store Settings'],['payments','Payments'],['shipping','Shipping']].map(x=>`<button onclick="adminView('${x[0]}')">${x[1]}</button>`).join('')}
+<button onclick="location.hash='#/'">View Store</button>
+<button onclick="localStorage.removeItem('zv_admin');location.hash='#/'">Lock / Logout</button></aside>
+<div class="main"><button class="btn ghost" onclick="document.getElementById('side').classList.toggle('open')">☰ Menu</button>${inner}</div></div>`)}
+function adminView(v){const tok=localStorage.getItem('zv_admin');
+if(v==='dashboard'){const rev=A.orders.reduce((a,o)=>a+o.total,0);
+adminShell(`<h2>Dashboard</h2><div class="perks"><div class="perk"><h3>${A.orders.length}</h3><p>Orders</p></div>
+<div class="perk"><h3>${money(rev)}</h3><p>Revenue</p></div><div class="perk"><h3>${A.products.length}</h3><p>Products</p></div>
+<div class="perk"><h3>${A.tickets.filter(t=>t.status==='open').length}</h3><p>Open Tickets</p></div></div>
+<h3>New Orders</h3>${A.orders.filter(o=>o.status==='new').map(o=>orderRow(o)).join('')||'<p>No new orders.</p>'}`)}
+else if(v==='orders')adminShell(`<h2>Orders</h2>${A.orders.map(orderRow).join('')||'<p>No orders yet.</p>'}`);
+else if(v==='products')adminShell(`<h2>Products</h2><form id="np"><h3>Add Product</h3>
+<label>Name</label><input name="name" required><label>Category</label><select name="category"><option>Bras</option><option>Panties</option><option>Lingerie Sets</option><option>Nightwear</option></select>
+<label>Price ₹</label><input name="price" type="number" required><label>MRP ₹</label><input name="mrp" type="number">
+<label>Sizes</label><select name="sizeType"><option value="bra">Band/Cup (bras & sets)</option><option value="std">S–XXL</option></select>
+<label>Image URL (optional)</label><input name="imageUrl"><label>Description</label><textarea name="description"></textarea>
+<button class="btn">Add Product</button></form><br><table><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr>
+${A.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td></tr>`).join('')}</table>`);
+else if(v==='tickets')adminShell(`<h2>Support Tickets</h2>${A.tickets.map(t=>`<div class="row"><span><b>${esc(t.type)}</b> · ${esc(t.name)} ${esc(t.phone)}<br><span class="small">${esc(t.orderCode)} — ${esc(t.message)}</span></span><span>${esc(t.status)}</span></div>`).join('')||'<p>No tickets.</p>'}`);
+else if(v==='settings')settingsForm('Store Settings',['storeName','announcement','promoCode','promoPercent','deliveryCharge','freeAbove','facebookUrl','whatsappNumber','supportEmail','instagramUrl']);
+else if(v==='payments')settingsForm('Payments',['razorpayKeyId'],`<p class="small">Razorpay Key ID here. Key Secret only in server Environment variable RAZORPAY_KEY_SECRET — never in admin. Online payment active: <b>${A.settings.razorpayConfigured?'Yes':'No'}</b></p>`);
+else if(v==='shipping')settingsForm('Shipping / Shiprocket',['shiprocketEmail','pickupLocation','pickupName','pickupAddress','pickupPhone','pickupCity','pickupState','pickupPincode'],`<p class="small">Shiprocket API password only in server Environment variable SHIPROCKET_PASSWORD. Courier forwarding active: <b>${A.settings.shiprocketConfigured?'Yes':'No'}</b></p>`);
+const np=document.getElementById('np');if(np)np.onsubmit=async e=>{e.preventDefault();
+await api('/api/admin/products',{method:'POST',token:tok,body:Object.fromEntries(new FormData(e.target))});adminPage()}}
+function orderRow(o){return `<div class="card" style="padding:14px;margin:10px 0"><b>${esc(o.code)}</b> · ${esc(o.status)} · ${money(o.total)} · ${o.paymentMethod.toUpperCase()} (${esc(o.paymentStatus)})<br>
+<span class="small">${esc(o.customer.name)}, ${esc(o.customer.phone)}, ${esc(o.customer.address)}, ${esc(o.customer.city)} ${esc(o.customer.pincode)}</span><br>
+<span class="small">${o.items.map(i=>esc(i.name)+' ('+esc(i.size)+') ×'+i.qty).join(', ')}</span>
+${o.awb?`<br><span class="small">Courier ${esc(o.courier)} · AWB ${esc(o.awb)} ${o.labelUrl?`· <a href="${esc(o.labelUrl)}" target="_blank">Label PDF</a>`:''}</span>`:''}
+${o.labelNote?`<br><span class="err small">${esc(o.labelNote)}</span>`:''}<br><br>
+${o.status==='new'?`<button class="btn" onclick="orderAct('${o.code}','accepted')">Accept Order</button> `:''}
+<button class="btn ghost" onclick="labelAct('${o.code}')">Download Label</button></div>`}
+async function orderAct(code,status){await api('/api/admin/order-status',{method:'POST',token:localStorage.getItem('zv_admin'),body:{code,status}});adminPage()}
+async function labelAct(code){const d=await api('/api/admin/download-label',{method:'POST',token:localStorage.getItem('zv_admin'),body:{code}});
+if(d.order.labelUrl)window.open(d.order.labelUrl,'_blank');adminPage()}
+function settingsForm(title,fields,note=''){adminShell(`<h2>${title}</h2>${note}<form id="sf">
+${fields.map(f=>`<label>${f}</label><input name="${f}" value="${esc(A.settings[f]??'')}">`).join('')}
+<p id="msg"></p><button class="btn">Save</button></form>`);
+document.getElementById('sf').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
+['promoPercent','deliveryCharge','freeAbove'].forEach(k=>{if(k in b)b[k]=+b[k]});
+await api('/api/admin/settings',{method:'POST',token:localStorage.getItem('zv_admin'),body:b});
+document.getElementById('msg').className='ok';document.getElementById('msg').textContent='Saved ✓'}}
+
+async function route(){if(!S)S=await api('/api/store');
+const h=location.hash||'#/';
+if(h.startsWith('#/admin')||location.pathname==='/admin')return adminPage();
+if(h.startsWith('#/product/'))return product(h.split('/')[2]);
+if(h==='#/shop')return shop(); if(h==='#/cart')return cartPage();
+if(h==='#/account')return accountPage(); if(h==='#/track')return trackPage();
+if(h==='#/support')return supportPage(); home()}
+window.addEventListener('hashchange',route);route();
+</script></body></html>
