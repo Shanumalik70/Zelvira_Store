@@ -107,6 +107,7 @@ const auth = req => verify((req.headers.authorization || '').replace('Bearer ', 
 const isAdmin = req => { const a = auth(req); return a && a.role === 'admin'; };
 const publicSettings = () => {
   const s = { ...store.settings };
+  if (!s.razorpayKeyId) s.razorpayKeyId = process.env.RAZORPAY_KEY_ID || '';
   s.razorpayConfigured = !!(s.razorpayKeyId && process.env.RAZORPAY_KEY_SECRET);
   s.shiprocketConfigured = !!((s.shiprocketEmail || process.env.SHIPROCKET_EMAIL) && process.env.SHIPROCKET_PASSWORD);
   return s;
