@@ -196,6 +196,18 @@ async function shiprocketForward(order) {
   };
 }
 
+// Stock decreases only on a confirmed order: COD order placed, or prepaid payment verified.
+function deductStock(order){
+  if(order.stockDeducted) return;
+  for(const l of order.items){ const prod=store.products.find(x=>x.id===l.productId); if(prod) prod.stock=Math.max(0,(prod.stock||0)-l.qty); }
+  order.stockDeducted=true;
+}
+function restoreStock(order){
+  if(!order.stockDeducted) return;
+  for(const l of order.items){ const prod=store.products.find(x=>x.id===l.productId); if(prod) prod.stock=(prod.stock||0)+l.qty; }
+  order.stockDeducted=false;
+}
+
 // ---------- API ----------
 async function api(req, res, url) {
   const p = url.pathname;
@@ -240,6 +252,7 @@ async function api(req, res, url) {
     for (const it of items) {
       const prod = store.products.find(x => x.id === it.productId && x.visible);
       if (!prod) return json(res, 400, { error: 'A product in your cart is unavailable.' });
+      if((prod.stock||0) < Math.max(1, it.qty || 1)) return json(res, 400, { error: prod.name + ' is out of stock.' });
       lines.push({ productId: prod.id, name: prod.name, size: it.size || prod.sizes[0], qty: Math.max(1, it.qty || 1), price: prod.price });
     }
     const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
@@ -262,6 +275,7 @@ async function api(req, res, url) {
         return json(res, 200, { order, razorpay: { keyId: s.razorpayKeyId || process.env.RAZORPAY_KEY_ID, orderId: rz.id, amount: total * 100 } });
       } catch (e) { return json(res, 502, { error: e.message }); }
     }
+    deductStock(order); // COD order is confirmed at placement
     store.orders.push(order); await persist();
     return json(res, 200, { order });
   }
@@ -272,6 +286,7 @@ async function api(req, res, url) {
     if (!razorpayVerify(razorpay_order_id, razorpay_payment_id, razorpay_signature))
       return json(res, 400, { error: 'Payment verification failed.' });
     o.paymentStatus = 'paid'; o.razorpayPaymentId = razorpay_payment_id;
+    deductStock(o); // prepaid: stock only after payment received
     await persist();
     return json(res, 200, { ok: true, order: o });
   }
