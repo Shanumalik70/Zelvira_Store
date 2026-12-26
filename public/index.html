@@ -105,8 +105,11 @@ $(header()+`<div class="wrap" style="max-width:620px"><h2>Checkout</h2><p class=
 <form id="co"><label>Full name</label><input name="name" required><label>Phone (WhatsApp)</label><input name="phone" required>
 <label>Email (optional)</label><input name="email" type="email"><label>Address</label><textarea name="address" required></textarea>
 <label>City</label><input name="city" required><label>State</label><input name="state" required><label>Pincode</label><input name="pincode" required>
-<label>Payment</label><select name="pay"><option value="cod">Cash on Delivery</option>
-${S.settings.razorpayConfigured?'<option value="razorpay">Pay Online (Razorpay)</option>':'<option value="razorpay" disabled>Pay Online — opening soon</option>'}</select>
+<label>Payment Method</label>
+<div style="display:grid;gap:10px;margin:6px 0 14px">
+<label style="display:flex;gap:10px;align-items:flex-start;border:2px solid #7b2d5b;border-radius:12px;padding:14px;cursor:pointer;background:#fff7fa"><input type="radio" name="pay" value="razorpay" ${S.settings.razorpayConfigured?'checked':'disabled'} style="width:auto;margin-top:3px"><span><b>Pay Online</b><br><span class="small">UPI, cards, netbanking & wallets via Razorpay — secure payment</span></span></label>
+<label style="display:flex;gap:10px;align-items:flex-start;border:2px solid #e5cbd8;border-radius:12px;padding:14px;cursor:pointer"><input type="radio" name="pay" value="cod" ${S.settings.razorpayConfigured?'':'checked'} style="width:auto;margin-top:3px"><span><b>Cash on Delivery</b><br><span class="small">Pay in cash when your order arrives</span></span></label>
+</div>
 <p id="msg"></p><button class="btn">Place Order · ${money(t.total)}</button></form></div>`+footer());
 document.getElementById('co').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const msg=document.getElementById('msg');
 try{const d=await api('/api/checkout',{method:'POST',body:{items:cart,promoCode:promo,paymentMethod:f.get('pay'),
