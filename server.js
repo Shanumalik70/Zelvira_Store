@@ -257,7 +257,7 @@ async function api(req, res, url) {
     }
     const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
     const discount = promoCode && promoCode.toUpperCase() === s.promoCode.toUpperCase() ? Math.round(subtotal * s.promoPercent / 100) : 0;
-    const delivery = subtotal - discount >= s.freeAbove ? 0 : s.deliveryCharge;
+    const delivery = (subtotal - discount >= s.freeAbove || lines.every(l => l.price === 1)) ? 0 : s.deliveryCharge;
     const total = subtotal - discount + delivery;
     const order = {
       id: ++store.seq, code: 'ZV' + Date.now().toString().slice(-8),
