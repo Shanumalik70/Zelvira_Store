@@ -163,7 +163,8 @@ async function shiprocketForward(order) {
     billing_phone: order.customer.phone, shipping_is_billing: true,
     order_items: order.items.map(i => ({ name: i.name + ' (' + i.size + ')', sku: 'ZV' + i.productId, units: i.qty, selling_price: i.price })),
     payment_method: order.paymentMethod === 'cod' ? 'COD' : 'Prepaid',
-    sub_total: order.subtotal - order.discount, length: 25, breadth: 20, height: 5, weight: 0.3,
+    sub_total: order.subtotal - order.discount, shipping_charges: order.delivery || 0, total_discount: order.discount || 0,
+    length: 25, breadth: 20, height: 5, weight: 0.3,
   };
   const r = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
