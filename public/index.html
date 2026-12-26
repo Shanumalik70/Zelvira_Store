@@ -90,7 +90,7 @@ function addCart(id){const p=S.products.find(x=>x.id==id);const size=selSize[id]
 const ex=cart.find(c=>c.productId==id&&c.size===size);ex?ex.qty++:cart.push({productId:id,size,qty:1});saveCart();location.hash='#/cart'}
 function totals(promo){const sub=cart.reduce((a,c)=>{const p=S.products.find(x=>x.id==c.productId);return a+(p?p.price*c.qty:0)},0);
 const disc=promo&&promo.toUpperCase()===S.settings.promoCode.toUpperCase()?Math.round(sub*S.settings.promoPercent/100):0;
-const del=sub-disc>=S.settings.freeAbove||sub===0?0:S.settings.deliveryCharge;return{sub,disc,del,total:sub-disc+del}}
+const del=sub-disc>=S.settings.freeAbove||sub===0||cart.every(c=>{const p=S.products.find(x=>x.id==c.productId);return p&&p.price===1})?0:S.settings.deliveryCharge;return{sub,disc,del,total:sub-disc+del}}
 function cartPage(){const t=totals(document.getElementById('promo')?.value);
 $(header()+`<div class="wrap" style="max-width:680px"><h2>Your Cart</h2>
 ${cart.length?cart.map((c,i)=>{const p=S.products.find(x=>x.id==c.productId);return p?`<div class="row"><span>${esc(p.name)}<br><span class="small">Size ${esc(c.size)} × ${c.qty}</span></span><span>${money(p.price*c.qty)} <button onclick="cart.splice(${i},1);saveCart();cartPage()">✕</button></span></div>`:''}).join(''):'<p>Your cart is empty.</p>'}
