@@ -286,7 +286,8 @@ async function api(req, res, url) {
   if (p === '/api/admin/login' && req.method === 'POST') {
     if (!ADMIN_PASSWORD) return json(res, 500, { error: 'ADMIN_PASSWORD is not set on the server. Set it in Render Environment variables.' });
     if (body.password !== ADMIN_PASSWORD) return json(res, 401, { error: 'Wrong password.' });
-    return json(res, 200, { token: sign({ role: 'admin', exp: Date.now() + 7 * 864e5 }) });
+    const days = body.remember === false ? 1 : 90;
+    return json(res, 200, { token: sign({ role: 'admin', exp: Date.now() + days * 864e5 }) });
   }
   if (p.startsWith('/api/admin/')) {
     if (!isAdmin(req)) return json(res, 401, { error: 'Admin login required.' });
@@ -322,12 +323,32 @@ async function api(req, res, url) {
       const o = store.orders.find(x => x.code === body.code);
       if (!o) return json(res, 404, { error: 'Order not found.' });
       if (o.status === 'new') o.status = 'accepted';
+      if (o.shipmentId && !o.awb) {
+        try {
+          const token = await shiprocketToken();
+          const awbRes = await fetch('https://apiv2.shiprocket.in/v1/external/courier/assign/awb', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({ shipment_id: o.shipmentId }),
+          });
+          const awb = await awbRes.json().catch(() => ({}));
+          o.awb = (awb.response && awb.response.data && awb.response.data.awb_code) || '';
+          o.courier = (awb.response && awb.response.data && awb.response.data.courier_name) || o.courier;
+          if (o.awb) {
+            const lr = await fetch('https://apiv2.shiprocket.in/v1/external/courier/generate/label', {
+              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+              body: JSON.stringify({ shipment_id: [o.shipmentId] }),
+            });
+            const ld = await lr.json().catch(() => ({}));
+            o.labelUrl = ld.label_url || o.labelUrl; o.labelNote = '';
+          } else o.labelNote = 'Order is in Shiprocket. AWB pending — check Shiprocket wallet balance, then click Download Label again.';
+        } catch (e) { o.labelNote = e.message; }
+      }
       if (!o.shipmentId) {
         try {
           const r = await shiprocketForward(o);
           if (r.configured) {
             o.shiprocketOrderId = r.shiprocketOrderId; o.shipmentId = r.shipmentId;
-            o.awb = r.awb; o.courier = r.courier; o.labelUrl = r.labelUrl; o.status = 'shipped';
+            o.awb = r.awb; o.courier = r.courier; o.labelUrl = r.labelUrl; o.status = 'shipped'; o.labelNote = r.awb ? '' : 'Order sent to Shiprocket. AWB/label pending — check Shiprocket wallet balance, then click Download Label again.';
           } else {
             o.labelNote = 'Shiprocket is not configured yet. Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Render Environment, then click Download Label again.';
           }
