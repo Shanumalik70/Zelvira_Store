@@ -178,7 +178,7 @@ else if(v==='products')adminShell(`<h2>Products</h2><form id="np"><h3>Add Produc
 <label>Sizes</label><select name="sizeType"><option value="bra">Band/Cup (bras & sets)</option><option value="std">S–XXL</option></select>
 <label>Image URL (optional)</label><input name="imageUrl"><label>Description</label><textarea name="description"></textarea>
 <button class="btn">Add Product</button></form><br><table><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr>
-${A.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td></tr>`).join('')}</table>`);
+${A.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock<=0?'<b style="color:#b00020">Out of Stock (0)</b>':p.stock<=5?'<b style="color:#b26a00">Low Stock ('+p.stock+')</b>':p.stock+' available'}</td></tr>`).join('')}</table>`);
 else if(v==='tickets')adminShell(`<h2>Support Tickets</h2>${A.tickets.map(t=>`<div class="row"><span><b>${esc(t.type)}</b> · ${esc(t.name)} ${esc(t.phone)}<br><span class="small">${esc(t.orderCode)} — ${esc(t.message)}</span></span><span>${esc(t.status)}</span></div>`).join('')||'<p>No tickets.</p>'}`);
 else if(v==='settings')settingsForm('Store Settings',['storeName','announcement','promoCode','promoPercent','deliveryCharge','freeAbove','facebookUrl','whatsappNumber','supportEmail','instagramUrl']);
 else if(v==='payments')settingsForm('Payments',['razorpayKeyId'],`<p class="small">Razorpay Key ID here. Key Secret only in server Environment variable RAZORPAY_KEY_SECRET — never in admin. Online payment active: <b>${A.settings.razorpayConfigured?'Yes':'No'}</b></p>`);
