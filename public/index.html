@@ -151,9 +151,9 @@ go('li','/api/login');go('rg','/api/register')}
 let A=null;
 async function adminPage(){const tok=localStorage.getItem('zv_admin');
 if(!tok){$(`<div class="wrap" style="max-width:420px;margin-top:60px"><h2>Admin Login</h2><form id="al">
-<label>Password</label><input name="password" type="password" required><p id="msg"></p><button class="btn">Login</button></form></div>`);
-document.getElementById('al').onsubmit=async e=>{e.preventDefault();
-try{const d=await api('/api/admin/login',{method:'POST',body:{password:new FormData(e.target).get('password')}});
+<label>Password</label><input name="password" type="password" autocomplete="current-password" required><label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input name="remember" type="checkbox" checked style="width:auto"> Remember me — stay logged in on this device</label><p id="msg"></p><button class="btn">Login</button></form></div>`);
+document.getElementById('al').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
+try{const d=await api('/api/admin/login',{method:'POST',body:{password:fd.get('password'),remember:!!fd.get('remember')}});
 localStorage.setItem('zv_admin',d.token);adminPage()}catch(err){document.getElementById('msg').textContent=err.message}};return}
 try{A=await api('/api/admin/data',{token:tok})}catch{localStorage.removeItem('zv_admin');return adminPage()}
 adminView('dashboard')}
@@ -161,13 +161,13 @@ function adminShell(inner){$(`<div class="admin"><aside class="side" id="side"><
 ${[['dashboard','Dashboard'],['orders','Orders'],['products','Products'],['tickets','Support Tickets'],['settings','Store Settings'],['payments','Payments'],['shipping','Shipping']].map(x=>`<button onclick="adminView('${x[0]}')">${x[1]}</button>`).join('')}
 <button onclick="location.hash='#/'">View Store</button>
 <button onclick="localStorage.removeItem('zv_admin');location.hash='#/'">Lock / Logout</button></aside>
-<div class="main"><button class="btn ghost" onclick="document.getElementById('side').classList.toggle('open')">☰ Menu</button>${inner}</div></div>`)}
+<div class="main"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="btn ghost" onclick="document.getElementById('side').classList.toggle('open')">☰ Menu</button><button class="btn ghost" onclick="localStorage.removeItem('zv_admin');location.hash='#/admin';adminPage()">Logout</button></div>${inner}</div></div>`)}
 function adminView(v){const tok=localStorage.getItem('zv_admin');
 if(v==='dashboard'){const rev=A.orders.reduce((a,o)=>a+o.total,0);
 adminShell(`<h2>Dashboard</h2><div class="perks"><div class="perk"><h3>${A.orders.length}</h3><p>Orders</p></div>
 <div class="perk"><h3>${money(rev)}</h3><p>Revenue</p></div><div class="perk"><h3>${A.products.length}</h3><p>Products</p></div>
 <div class="perk"><h3>${A.tickets.filter(t=>t.status==='open').length}</h3><p>Open Tickets</p></div></div>
-<h3>New Orders</h3>${A.orders.filter(o=>o.status==='new').map(o=>orderRow(o)).join('')||'<p>No new orders.</p>'}`)}
+<h3>Orders — Accept &amp; Download Label</h3><p class="small">New orders appear here first. Accept the order, then Download Label to send it to Shiprocket — no need to open the side menu.</p>${A.orders.map(o=>orderRow(o)).join('')||'<p>No orders yet.</p>'}`)}
 else if(v==='orders')adminShell(`<h2>Orders</h2>${A.orders.map(orderRow).join('')||'<p>No orders yet.</p>'}`);
 else if(v==='products')adminShell(`<h2>Products</h2><form id="np"><h3>Add Product</h3>
 <label>Name</label><input name="name" required><label>Category</label><select name="category"><option>Bras</option><option>Panties</option><option>Lingerie Sets</option><option>Nightwear</option></select>
