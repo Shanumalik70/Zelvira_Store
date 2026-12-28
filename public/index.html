@@ -44,9 +44,11 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{border-bottom:1p
 </style></head><body>
 <div id="app">Loading Zelvira Store…</div>
 <script>
-let S=null, cart=JSON.parse(localStorage.getItem('zv_cart')||'[]'), cat='All', selSize={};
+let S=null, cart=[]; try{cart=JSON.parse(localStorage.getItem('zv_cart')||'[]').filter(c=>Number.isInteger(Number(c.productId))&&Number.isInteger(Number(c.qty))&&Number(c.qty)>0&&Number(c.qty)<=10).map(c=>({productId:Number(c.productId),size:String(c.size||''),qty:Number(c.qty)}))}catch{cart=[]} let cat='All', selSize={};
 const $=h=>{document.getElementById('app').innerHTML=h};
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const adminToken=()=>sessionStorage.getItem('zv_admin')||localStorage.getItem('zv_admin');
+const clearAdminToken=()=>{sessionStorage.removeItem('zv_admin');localStorage.removeItem('zv_admin')};
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(opts.token?{Authorization:'Bearer '+opts.token}:{})},method:opts.method||'GET',body:opts.body?JSON.stringify(opts.body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Something went wrong');return d}
 function saveCart(){localStorage.setItem('zv_cart',JSON.stringify(cart))}
@@ -55,9 +57,9 @@ function header(){const s=S.settings;return `<div class="announce">${esc(s.annou
 <button onclick="location.hash='#/account'">Account</button><button onclick="location.hash='#/cart'">Cart (${cart.reduce((a,c)=>a+c.qty,0)})</button></nav></header>`}
 function footer(){const s=S.settings;return `<footer><div class="logo" style="color:#fff">${esc(s.storeName).toUpperCase()}</div>
 <p>Comfort, confidence, every day. Discreet packaging on every order.</p>
-<p><a href="${esc(s.instagramUrl)}" target="_blank">Instagram @zelvira_store</a>
-${s.facebookUrl?`<a href="${esc(s.facebookUrl)}" target="_blank">Facebook</a>`:''}
-${s.whatsappNumber?`<a href="https://wa.me/${esc(s.whatsappNumber)}" target="_blank">WhatsApp</a>`:''}
+<p><a href="${esc(s.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram @zelvira_store</a>
+${s.facebookUrl?`<a href="${esc(s.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook</a>`:''}
+${s.whatsappNumber?`<a href="https://wa.me/${esc(s.whatsappNumber)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`:''}
 ${s.supportEmail?`<a href="mailto:${esc(s.supportEmail)}">Email</a>`:''}</p>
 <p><a href="#/support">Exchange / Support</a> · <a href="#/track">Track Order</a></p>
 <p class="small">7-day exchange only, via support ticket. © ${new Date().getFullYear()} ${esc(s.storeName)}</p></footer>`}
@@ -122,8 +124,8 @@ function done(o){cart=[];saveCart();$(header()+`<div class="wrap" style="text-al
 <p class="small">Discreet packaging. Track anytime with your order code.</p>
 <button class="btn" onclick="location.hash='#/track'">Track Order</button></div>`+footer())}}
 function trackPage(){$(header()+`<div class="wrap" style="max-width:520px"><h2>Track Order</h2>
-<label>Order code</label><input id="code" placeholder="ZV12345678"><button class="btn" onclick="doTrack()">Track</button><p id="out"></p></div>`+footer())}
-async function doTrack(){try{const d=await api('/api/track?code='+encodeURIComponent(document.getElementById('code').value.trim()));
+<label>Order code</label><input id="code" placeholder="ZV12345678"><label>Phone number used for the order</label><input id="trackPhone" inputmode="tel" placeholder="10-digit phone number"><button class="btn" onclick="doTrack()">Track</button><p id="out"></p></div>`+footer())}
+async function doTrack(){try{const d=await api('/api/track?code='+encodeURIComponent(document.getElementById('code').value.trim())+'&phone='+encodeURIComponent(document.getElementById('trackPhone').value.trim()));
 document.getElementById('out').innerHTML=`Status: <b>${esc(d.status)}</b>${d.awb?`<br>Courier: ${esc(d.courier)} · AWB ${esc(d.awb)}`:''}<br>Total ${money(d.total)}`}
 catch(e){document.getElementById('out').textContent=e.message}}
 function supportPage(){$(header()+`<div class="wrap" style="max-width:560px"><h2>Exchange / Support</h2>
@@ -152,20 +154,20 @@ go('li','/api/login');go('rg','/api/register')}
 
 // ---------- Admin ----------
 let A=null;
-async function adminPage(){const tok=localStorage.getItem('zv_admin');
+async function adminPage(){const tok=adminToken();
 if(!tok){$(`<div class="wrap" style="max-width:420px;margin-top:60px"><h2>Admin Login</h2><form id="al">
-<label>Password</label><input name="password" type="password" autocomplete="current-password" required><label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input name="remember" type="checkbox" checked style="width:auto"> Remember me — stay logged in on this device</label><p id="msg"></p><button class="btn">Login</button></form></div>`);
+<label>Password</label><input name="password" type="password" autocomplete="current-password" required><label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input name="remember" type="checkbox" checked style="width:auto"> Remember me for 7 days on this device</label><p id="msg"></p><button class="btn">Login</button></form></div>`);
 document.getElementById('al').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
 try{const d=await api('/api/admin/login',{method:'POST',body:{password:fd.get('password'),remember:!!fd.get('remember')}});
-localStorage.setItem('zv_admin',d.token);adminPage()}catch(err){document.getElementById('msg').textContent=err.message}};return}
-try{A=await api('/api/admin/data',{token:tok})}catch{localStorage.removeItem('zv_admin');return adminPage()}
+(fd.get('remember')?localStorage:sessionStorage).setItem('zv_admin',d.token);adminPage()}catch(err){document.getElementById('msg').textContent=err.message}};return}
+try{A=await api('/api/admin/data',{token:tok})}catch{clearAdminToken();return adminPage()}
 adminView('dashboard')}
 function adminShell(inner){$(`<div class="admin"><aside class="side" id="side"><h3>Zelvira Admin</h3>
 ${[['dashboard','Dashboard'],['orders','Orders'],['products','Products'],['tickets','Support Tickets'],['settings','Store Settings'],['payments','Payments'],['shipping','Shipping']].map(x=>`<button onclick="adminView('${x[0]}')">${x[1]}</button>`).join('')}
 <button onclick="location.hash='#/'">View Store</button>
-<button onclick="localStorage.removeItem('zv_admin');location.hash='#/'">Lock / Logout</button></aside>
-<div class="main"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="btn ghost" onclick="document.getElementById('side').classList.toggle('open')">☰ Menu</button><button class="btn ghost" onclick="localStorage.removeItem('zv_admin');location.hash='#/admin';adminPage()">Logout</button></div>${inner}</div></div>`)}
-function adminView(v){const tok=localStorage.getItem('zv_admin');
+<button onclick="clearAdminToken();location.hash='#/'">Lock / Logout</button></aside>
+<div class="main"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="btn ghost" onclick="document.getElementById('side').classList.toggle('open')">☰ Menu</button><button class="btn ghost" onclick="clearAdminToken();location.hash='#/admin';adminPage()">Logout</button></div>${inner}</div></div>`)}
+function adminView(v){const tok=adminToken();
 if(v==='dashboard'){const rev=A.orders.reduce((a,o)=>a+o.total,0);
 adminShell(`<h2>Dashboard</h2><div class="perks"><div class="perk"><h3>${A.orders.length}</h3><p>Orders</p></div>
 <div class="perk"><h3>${money(rev)}</h3><p>Revenue</p></div><div class="perk"><h3>${A.products.length}</h3><p>Products</p></div>
@@ -188,19 +190,19 @@ await api('/api/admin/products',{method:'POST',token:tok,body:Object.fromEntries
 function orderRow(o){return `<div class="card" style="padding:14px;margin:10px 0"><b>${esc(o.code)}</b> · ${esc(o.status)} · ${money(o.total)} · ${o.paymentMethod.toUpperCase()} (${esc(o.paymentStatus)})<br>
 <span class="small">${esc(o.customer.name)}, ${esc(o.customer.phone)}, ${esc(o.customer.address)}, ${esc(o.customer.city)} ${esc(o.customer.pincode)}</span><br>
 <span class="small">${o.items.map(i=>esc(i.name)+' ('+esc(i.size)+') ×'+i.qty).join(', ')}</span>
-${o.awb?`<br><span class="small">Courier ${esc(o.courier)} · AWB ${esc(o.awb)} ${o.labelUrl?`· <a href="${esc(o.labelUrl)}" target="_blank">Label PDF</a>`:''}</span>`:''}
+${o.awb?`<br><span class="small">Courier ${esc(o.courier)} · AWB ${esc(o.awb)} ${o.labelUrl?`· <a href="${esc(o.labelUrl)}" target="_blank" rel="noopener noreferrer">Label PDF</a>`:''}</span>`:''}
 ${o.labelNote?`<br><span class="err small">${esc(o.labelNote)}</span>`:''}<br><br>
 ${o.status==='new'?`<button class="btn" onclick="orderAct('${o.code}','accepted')">Accept Order</button> `:''}
 <button class="btn ghost" onclick="labelAct('${o.code}')">Download Label</button></div>`}
-async function orderAct(code,status){await api('/api/admin/order-status',{method:'POST',token:localStorage.getItem('zv_admin'),body:{code,status}});adminPage()}
-async function labelAct(code){const d=await api('/api/admin/download-label',{method:'POST',token:localStorage.getItem('zv_admin'),body:{code}});
+async function orderAct(code,status){await api('/api/admin/order-status',{method:'POST',token:adminToken(),body:{code,status}});adminPage()}
+async function labelAct(code){const d=await api('/api/admin/download-label',{method:'POST',token:adminToken(),body:{code}});
 if(d.order.labelUrl)window.open(d.order.labelUrl,'_blank');adminPage()}
 function settingsForm(title,fields,note=''){adminShell(`<h2>${title}</h2>${note}<form id="sf">
 ${fields.map(f=>`<label>${f}</label><input name="${f}" value="${esc(A.settings[f]??'')}">`).join('')}
 <p id="msg"></p><button class="btn">Save</button></form>`);
 document.getElementById('sf').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
 ['promoPercent','deliveryCharge','freeAbove'].forEach(k=>{if(k in b)b[k]=+b[k]});
-await api('/api/admin/settings',{method:'POST',token:localStorage.getItem('zv_admin'),body:b});
+await api('/api/admin/settings',{method:'POST',token:adminToken(),body:b});
 document.getElementById('msg').className='ok';document.getElementById('msg').textContent='Saved ✓'}}
 
 async function route(){if(!S)S=await api('/api/store');
